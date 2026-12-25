@@ -39,6 +39,12 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == uid;
     }
 
+    function isValidAttendanceDocId(docId, meetingId, memberUID) {
+      let memberDocId = get(/databases/$(database)/documents/users/$(memberUID)).data.get('memberId', '');
+      return docId == meetingId + "_" + memberUID ||
+             (memberDocId is string && memberDocId != '' && docId == meetingId + "_" + memberDocId);
+    }
+
     // ─── Users / Members ───────────────────────────────────────────────────
     match /users/{userId} {
       // Any authenticated user can read their own doc; admins can read all
@@ -75,7 +81,11 @@ service cloud.firestore {
 
       // Enforce Idempotency + Auth + Meeting Status
       allow create: if isActiveUser() && (
-                      docId == request.resource.data.meetingId + "_" + request.resource.data.memberUID && (
+                      isValidAttendanceDocId(
+                        docId,
+                        request.resource.data.meetingId,
+                        request.resource.data.memberUID
+                      ) && (
                         isAdmin() || (
                           request.resource.data.memberUID == request.auth.uid &&
                           get(/databases/$(database)/documents/meetings/$(request.resource.data.meetingId)).data.status == "active"

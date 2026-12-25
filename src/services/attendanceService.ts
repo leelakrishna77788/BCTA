@@ -100,8 +100,7 @@ export async function recordAttendance(
         if (snapByMemberId.exists()) return "ALREADY_MARKED";
       }
 
-      // Choose target ref: prefer memberId-based doc id when available
-      const targetRef = attendanceDocIdByMemberId ? attendanceRefByMemberId : attendanceRefByUID;
+      const targetRef = attendanceRefByUID;
 
       // Write attendance record (store server timestamp + formatted date/time)
       const now = new Date();
@@ -147,8 +146,6 @@ export async function recordAttendanceByAdmin(
   if (member.status === "blocked") return { status: "BLOCKED" };
 
   // 2. Atomic write with idempotent ID
-  const attendanceDocId = `${meetingId}_${memberUID}`;
-  const attendanceRef = doc(db, "attendance", attendanceDocId);
   const meetingRef = doc(db, "meetings", meetingId);
   const userRef = doc(db, "users", memberUID);
 
@@ -167,7 +164,7 @@ export async function recordAttendanceByAdmin(
         if (snapByMemberId.exists()) return "ALREADY_MARKED";
       }
 
-      const targetRef = attendanceDocIdByMemberId ? attendanceRefByMemberId : attendanceRefByUID;
+      const targetRef = attendanceRefByUID;
 
       // Write attendance
       const now = new Date();
