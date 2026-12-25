@@ -626,6 +626,8 @@
     "toastAccessDenied": "Access Denied: You are not an active member!",
     "toastNoMemberId": "Verification Failed: No Member ID found.",
     "toastShopNotFound": "Invalid QR: Shop not found",
+    "toastMemberNotFound": "Invalid QR: Member not found or inactive",
+    "toastMemberVerificationFailed": "Unable to verify member ID card. Please try again.",
     "toastQRVerified": "QR Code Verified Successfully",
     "toastUnknownQR": "Unknown QR format",
     "toastErrorProcessing": "Error processing QR",

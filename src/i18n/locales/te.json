@@ -695,6 +695,8 @@
     "toastAccessDenied": "యాక్సెస్ నిరాకరించబడింది: మీరు యాక్టివ్ సభ్యుడు కాదు!",
     "toastNoMemberId": "ధృవీకరణ విఫలమైంది: సభ్య ID కనుగొనబడలేదు.",
     "toastShopNotFound": "చెల్లని QR: షాపు కనుగొనబడలేదు",
+    "toastMemberNotFound": "చెల్లని QR: సభ్యుడు కనుగొనబడలేదు లేదా నిష్క్రియంగా ఉన్నాడు",
+    "toastMemberVerificationFailed": "సభ్యుడి ID కార్డ్‌ను ధృవీకరించలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.",
     "toastQRVerified": "QR కోడ్ విజయవంతంగా ధృవీకరించబడింది",
     "toastUnknownQR": "తెలియని QR ఫార్మాట్",
     "toastErrorProcessing": "QR ప్రాసెస్ చేయడంలో లోపం",

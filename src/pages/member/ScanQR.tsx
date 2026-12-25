@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Scanner, IDetectedBarcode } from "@yudiel/react-qr-scanner";
 import { doc, getDoc, collection, query, where, addDoc, serverTimestamp, getDocs } from "firebase/firestore";
-import { db } from "../../firebase/firebaseConfig";
+import { auth, db } from "../../firebase/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
 import { recordAttendance } from "../../services/attendanceService";
 import toast from "react-hot-toast";
@@ -29,6 +29,7 @@ interface ScanResult {
     shopId?: string;
     memberId?: string;
     memberName?: string;
+    scannedAt?: { toDate?: () => Date } | null;
 }
 
 
@@ -267,6 +268,70 @@ interface ScanResult {
                 } finally {
                     setProcessing(false);
                 }
+            }
+
+            // --- MEMBER ID CARD QR ---
+            else if (data.type === "member" && (data.uid || data.memberId)) {
+                if (!userProfile || userProfile.status !== "active") {
+                    toast.error(t("scanQR.toastAccessDenied"));
+                    setProcessing(false); return;
+                }
+
+                let verified: { uid: string; memberId: string; name: string } | null = null;
+                try {
+                    if (data.uid && data.uid === userProfile.uid) {
+                        verified = {
+                            uid: userProfile.uid,
+                            memberId: userProfile.memberId || "",
+                            name: `${userProfile.name || ""} ${userProfile.surname || ""}`.trim(),
+                        };
+                    } else {
+                        const idToken = await auth.currentUser?.getIdToken();
+                        if (!idToken) throw new Error("Not authenticated");
+                        const response = await fetch("/api/verify-card", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: `Bearer ${idToken}`,
+                            },
+                            body: JSON.stringify({
+                                uid: data.uid,
+                                memberId: data.memberId,
+                                name: data.name,
+                            }),
+                        });
+                        if (response.ok) {
+                            const member = await response.json();
+                            verified = {
+                                uid: member.uid,
+                                memberId: member.memberId || "",
+                                name: `${member.name || ""} ${member.surname || ""}`.trim() || member.name || "",
+                            };
+                        } else if (response.status === 400 || response.status === 403 || response.status === 404) {
+                            toast.error(t("scanQR.toastMemberNotFound"));
+                            setProcessing(false); return;
+                        } else {
+                            throw new Error(`Verification failed (${response.status})`);
+                        }
+                    }
+                } catch (verifyErr: any) {
+                    console.error("[ScanQR] Member card verification failed:", verifyErr);
+                    toast.error(t("scanQR.toastMemberVerificationFailed"));
+                    setProcessing(false); return;
+                }
+
+                if (!verified) {
+                    toast.error(t("scanQR.toastMemberVerificationFailed"));
+                    setProcessing(false); return;
+                }
+
+                toast.success(t("scanQR.toastQRVerified"));
+                setResult({
+                    type: "member",
+                    success: true,
+                    memberId: verified.memberId,
+                    memberName: verified.name,
+                });
             }
 
             // --- SHOP QR ---
@@ -527,6 +592,30 @@ interface ScanResult {
                                     <p className="text-slate-500 text-sm">{`Time: ${result.scannedAt && typeof (result.scannedAt as any).toDate === 'function' ? (result.scannedAt as any).toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "N/A"}`}</p>
                                     {result.location && <p className="text-slate-400 text-xs mt-0.5">📍 {result.location}</p>}
                                 </>
+                            )}
+                            {result.type === "member" && (
+                                <div className="animate-slide-up">
+                                    <p className="text-xl font-black text-emerald-700 uppercase tracking-wide mb-3">{t("scanQR.qrVerified")}</p>
+                                    <div className="bg-emerald-100 border border-emerald-300 mt-2 p-4 rounded-2xl shadow-inner relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-10">
+                                            <ShieldCheck size={80} />
+                                        </div>
+                                        <div className="relative z-10 flex flex-col items-center">
+                                            <p className="text-slate-500 text-[11px] font-black uppercase tracking-widest mb-1.5">{t("scanQR.authenticatedIdentity")}</p>
+                                            <p className="text-lg font-bold text-slate-800 tracking-tight leading-none mb-3">{result.memberName || "N/A"}</p>
+                                            <div className="flex flex-col sm:flex-row items-center gap-2 w-full justify-center">
+                                                <div className="bg-emerald-50 border-2 border-emerald-400 px-4 py-2 rounded-xl text-center w-full sm:w-auto shadow-sm">
+                                                    <p className="text-emerald-800 text-xs font-semibold uppercase tracking-wider mb-0.5 opacity-80">{t("scanQR.bctaMemberId")}</p>
+                                                    <p className="text-emerald-900 font-mono font-bold text-base tracking-widest">{result.memberId || "N/A"}</p>
+                                                </div>
+                                                <div className="bg-emerald-600 px-4 py-3 rounded-xl flex items-center gap-2 w-full sm:w-auto">
+                                                    <ShieldCheck size={20} className="text-white" />
+                                                    <span className="text-white font-bold tracking-wide uppercase text-sm">{t("scanQR.verifiedUser")}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             )}
                             {result.type === "shop" && (
                                 <div className="animate-slide-up">
